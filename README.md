@@ -22,7 +22,7 @@
 
 Plucker PDB 可用同一組閱讀、TXT 與批次指令抽取文字頁，支援未壓縮、zlib、PalmDOC 壓縮及 Unicode 文字標記。讀回以正文為主。
 
-[下載 Muse 技能 ZIP](https://isaiahovercomer.github.io/pdb-workbench/pdb-workbench-skill.zip)。解壓後保留整個 pdb-workbench 資料夾。
+[下載 Muse 技能 ZIP](https://pdb-workbench.pages.dev/pdb-workbench-skill.zip)。解壓後保留整個 pdb-workbench 資料夾。
 
 原書圖片含可辨識的 RGB565 圖層時，HTML 與 EPUB 保留彩色，其餘支援的圖層按灰階輸出。
 
