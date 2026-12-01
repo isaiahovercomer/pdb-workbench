@@ -48,11 +48,16 @@ function searchBook(title,text,term,original=[]) {
   }
   return results;
 }
-function searchFile(reader,bytes,name,term,encoding='auto'){
+function prepareSearch(reader,bytes,name,encoding='auto'){
   const db=reader.parsePdb(bytes);reader.requireTextFormat(db);
   const plain=reader.extract(bytes,db),enc=encoding==='auto'?db.encoding||'auto':encoding;
-  const text=reader.decode(plain,enc).replace(/\r\n?/g,'\n');
-  const title=reader.decode(db.name,encoding)||name;
-  return searchBook(title,text,term,originalChapters(bytes,db,plain,enc)).map(hit=>({...hit,name:title}));
+  return {text:reader.decode(plain,enc).replace(/\r\n?/g,'\n'),
+    title:reader.decode(db.name,encoding)||name,original:originalChapters(bytes,db,plain,enc)};
 }
-module.exports={textChapters,searchBook,originalChapters,searchFile};
+function searchPrepared(prepared,term){
+  return searchBook(prepared.title,prepared.text,term,prepared.original).map(hit=>({...hit,name:prepared.title}));
+}
+function searchFile(reader,bytes,name,term,encoding='auto'){
+  return searchPrepared(prepareSearch(reader,bytes,name,encoding),term);
+}
+module.exports={textChapters,searchBook,originalChapters,prepareSearch,searchPrepared,searchFile};

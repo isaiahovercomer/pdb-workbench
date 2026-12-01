@@ -170,7 +170,7 @@ $("projectForm").onsubmit=event=>{
 function openPalmDraft(title, text){
   if($("content").value && $("content").value!==text && !confirm("以這本書的內容取代目前 PalmDOC 草稿？"))return;
   ++importVersion;
-  $("content").value=text;$("book").value=title||"我的文件";$("buildTab").click();preview();$("book").focus();
+  $("content").value=text;$("book").value=title||"我的文件";sourceFile=null;$("source").value="";$("buildTab").click();preview();$("book").focus();
 }
 function preview(){
   const value=$("content").value;
@@ -179,17 +179,21 @@ function preview(){
   const count=Array.from(value).length;$("pvCount").textContent=count.toLocaleString()+" 字元"+(count>400?" · 預覽前 400 字元":"");
   $("exportBtn").disabled=!value.length;$("buildStatus").textContent="";
 }
-$("book").oninput=preview;$("content").oninput=preview;
-let importVersion=0;
-async function loadText(){
-  const file=$("source").files[0],version=++importVersion;if(!file)return;
+let importVersion=0, sourceFile=null, sourceEncoding=$("inputEnc").value;
+const palmSnapshot=()=>JSON.stringify([$("book").value,$("content").value]);
+let palmBaseline=palmSnapshot();
+for(const id of ["book","content"])$(id).oninput=()=>{++importVersion;preview()};
+async function loadText(file, encoding){
+  const version=++importVersion;if(!file)return;
   try{if(file.size>MAX)throw Error("請選擇 16 MiB 以內的 TXT 檔。");
     const data=await file.arrayBuffer();if(version!==importVersion)return;
-    let value;try{value=decodeText(data,$("inputEnc").value)}catch{throw Error("無法以所選編碼讀取，請確認文字檔的編碼。")}
-    $("content").value=value;$("book").value=file.name.replace(/\.txt$/i,"");preview();
+    let value;try{value=decodeText(data,encoding)}catch{throw Error("無法以所選編碼讀取，請確認文字檔的編碼。")}
+    $("content").value=value;$("book").value=file.name.replace(/\.txt$/i,"");palmBaseline=palmSnapshot();preview();
   }catch(e){if(version===importVersion)$("buildStatus").textContent=e.message}
 }
-$("source").onchange=loadText;$("inputEnc").onchange=loadText;
+function allowPalmReplace(){return palmSnapshot()===palmBaseline||confirm("目前 PalmDOC 草稿已有修改，要取代這些修改嗎？")}
+$("source").onchange=()=>{const file=$("source").files[0];if(!file)return;if(!allowPalmReplace()){$("source").value="";return}sourceFile=file;loadText(file,$("inputEnc").value)};
+$("inputEnc").onchange=()=>{const next=$("inputEnc").value;if(sourceFile&&!allowPalmReplace()){$("inputEnc").value=sourceEncoding;return}sourceEncoding=next;if(sourceFile)loadText(sourceFile,next)};
 $("exportBtn").onclick=()=>{
   const name=$("book").value.trim()||"我的文件";
   try{const bytes=writeBook(name,$("content").value,$("outputEnc").value,$("palmCompression").value==="palmdoc");

@@ -1,6 +1,7 @@
 """Collect supplied local pages or linked same-origin web pages into offline HTML."""
 import argparse
 import base64
+import codecs
 import json
 import subprocess
 import tempfile
@@ -59,6 +60,25 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
+def decode_page(data, http_charset):
+    declared = re.search(br'charset\s*=\s*["\x27]?([\w-]+)', data[:4096], re.I)
+    candidates = [http_charset, declared[1].decode('ascii') if declared else None, 'utf-8-sig', 'big5']
+    for name in candidates:
+        if not name:
+            continue
+        try:
+            codecs.lookup(name)
+        except LookupError:
+            continue
+        try:
+            return data.decode(name, errors='strict')
+        except UnicodeError:
+            if name == http_charset or (declared and name == declared[1].decode('ascii')):
+                raise UnicodeError('無法以宣告的編碼 '+name+' 解碼。')
+            continue
+    raise UnicodeError('無法以 HTTP、文件宣告或後備編碼解碼。')
+
+
 def collect(source, output, title, depth, limit):
     remote = urlsplit(source).scheme in ('http', 'https')
     opener = build_opener(NoRedirect())
@@ -86,11 +106,12 @@ def collect(source, output, title, depth, limit):
         else:
             stream = files[url].open('rb')
         with stream:
+            charset = stream.headers.get_content_charset() if remote else None
             data = stream.read(maximum+1)
         total += len(data)
         if total > 24*1024*1024 or len(data)>maximum:
             raise ValueError('超出讀取上限')
-        return data
+        return data, charset
 
     while queue and len(pages)<limit and total<=24*1024*1024:
         url, level = queue.popleft()
@@ -98,14 +119,10 @@ def collect(source, output, title, depth, limit):
             continue
         visited.add(url)
         try:
-            data = read(url, 2*1024*1024)
-            charset = re.search(br'charset\s*=\s*["\x27]?([\w-]+)',data[:4096],re.I)
-            try:
-                text = data.decode(charset[1].decode() if charset else 'utf-8-sig')
-            except (UnicodeError,LookupError):
-                text = data.decode('big5',errors='replace')
+            data, charset = read(url, 2*1024*1024)
+            text = decode_page(data, charset)
             page = pages[url] = Page(text)
-        except (OSError, ValueError, KeyError) as error:
+        except (OSError, ValueError, KeyError, UnicodeError) as error:
             print(url,error)
             continue
         if remote and level<depth:
@@ -146,7 +163,7 @@ def collect(source, output, title, depth, limit):
                     if img not in images:
                         images[img]=''
                         try:
-                            data=read(img,1024*1024)
+                            data,_=read(img,1024*1024)
                             mime=next((t for sig,t in [(b'\x89PNG\r\n\x1a\n','png'),(b'\xff\xd8\xff','jpeg'),(b'GIF8','gif')] if data.startswith(sig)),None)
                             if mime:
                                 images[img]='data:image/'+mime+';base64,'+base64.b64encode(data).decode()

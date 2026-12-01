@@ -44,11 +44,23 @@ const key='pdb-songbook-draft-v1', enc=new TextEncoder();
 /* SHARED_SDOC */
 let book={title:'',author:'',chapters:[blank()]}, active=0;
 window.pdbBookFormats={htmlBook,epubBook,sdocBook};
-function message(t){ui.status.textContent=t}
-function store(){try{localStorage.setItem(key,JSON.stringify(book))}catch{message('瀏覽器未能保存草稿，請下載編輯檔備份。')}}
+let savedDraft=null, storageWarning='';
+function message(t){ui.status.textContent=storageWarning ? storageWarning+(t?' '+t:'') : t}
+function store(){
+ try{
+  let current=localStorage.getItem(key);
+  while(current!==savedDraft){
+   storageWarning='其他分頁已更新草稿；目前修改尚未儲存，請下載編輯檔備份。';message('');
+   if(!confirm('其他分頁的草稿已更新。確定以此分頁的版本覆寫？取消可保留目前內容並下載編輯檔備份。'))return false;
+   const latest=localStorage.getItem(key);if(latest===current)break;current=latest;
+  }
+  const next=JSON.stringify(book);localStorage.setItem(key,next);savedDraft=next;storageWarning='';message('');return true;
+ }catch{storageWarning='瀏覽器未能保存草稿，請下載編輯檔備份。';message('');return false}
+}
+window.addEventListener('storage',event=>{if(event.key===key&&event.newValue!==savedDraft){storageWarning='其他分頁已更新草稿；此分頁的修改尚未儲存，請下載編輯檔備份。';message('')}});
 function updateIndex(){ui.list.replaceChildren(...book.chapters.map((c,i)=>new Option((i+1)+'. '+heading(c,i),String(i))));ui.list.selectedIndex=active;ui.up.disabled=active===0;ui.down.disabled=active===book.chapters.length-1;}
 function render(){ui.title.value=book.title;ui.author.value=book.author;const c=book.chapters[active];ui.name.value=c.name;ui.body.value=c.body;ui.note.value=c.note;ui.lineNotes.value=c.lineNotes||'';updateIndex();ui.preview.innerHTML=chapter(c,active)}
-try{const draft=JSON.parse(localStorage.getItem(key));if(valid(draft))book=draft}catch{}
+try{savedDraft=localStorage.getItem(key);const draft=JSON.parse(savedDraft);if(valid(draft))book=draft}catch{}
 for(const k of ['title','author','name','body','note','lineNotes'])ui[k].oninput=()=>{if(k==='title'||k==='author')book[k]=ui[k].value;else book.chapters[active][k]=ui[k].value;if(k==='name')updateIndex();ui.preview.innerHTML=chapter(book.chapters[active],active);message('');store()};
 ui.list.onchange=()=>{active=ui.list.selectedIndex;render()};
 ui.add.onclick=()=>{if(book.chapters.length>=2000)return message('每本最多 2,000 章。');book.chapters.splice(++active,0,blank());render();store();ui.name.focus()};
@@ -58,7 +70,7 @@ for(const [id,step] of [['lower',-1],['raise',1]])ui[id].onclick=()=>{
  const c=book.chapters[active];let count=0;
  const next=c.body.replace(/\[([^\]\r\n]{1,32})\]/g,(token,name)=>{const chord=shifted(name,step);if(chord===name)return token;count++;return '['+chord+']'});
  if(!count)return message('本章沒有可移調的方括號和弦。');
- c.body=next;render();store();message('已將本章 '+count+' 個和弦'+(step>0?'升':'降')+'半音。');
+ c.body=next;render();if(store())message('已將本章 '+count+' 個和弦'+(step>0?'升':'降')+'半音。');
 };
 ui.import.onchange=async()=>{try{const added=[];for(const f of ui.import.files){if(f.size>10*1024*1024)throw Error('單檔上限為 10 MB。');added.push(...readCho(new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()),f.name.replace(/\.[^.]+$/,'')))}if(!added.length)throw Error('未讀到歌詞。');const pristine=book.chapters.length===1&&Object.values(book.chapters[0]).every(s=>!s);if(added.length+(pristine?0:book.chapters.length)>2000)throw Error('每本最多 2,000 章。');if(pristine)book.chapters=[];active=book.chapters.length;book.chapters.push(...added);render();message('已加入 '+added.length+' 章。');store()}catch(e){message('匯入失敗。'+e.message)}finally{ui.import.value=''}};
 ui.sources.onchange=async()=>{
@@ -78,12 +90,12 @@ ui.sources.onchange=async()=>{
   }
   if(!chapters.length)throw Error('來源沒有章節。');
   if((book.title||book.chapters.some(c=>c.body||c.name))&&!confirm('以清單重建的內容取代目前草稿？'))return;
-  book={title:String(data.title||manifest.name),author:String(data.author||''),chapters};active=0;render();store();message('已依清單順序重建 '+chapters.length+' 章。');
+  book={title:String(data.title||manifest.name),author:String(data.author||''),chapters};active=0;render();if(store())message('已依清單順序重建 '+chapters.length+' 章。');
  }catch(e){message(e.message)}finally{ui.sources.value=''}
 };
 ui.restore.onchange=async()=>{try{const f=ui.restore.files[0];if(!f)return;if(f.size>40*1024*1024)throw Error('編輯檔上限為 40 MB。');const b=JSON.parse(await f.text());if(!valid(b))throw Error('編輯檔格式不符。');if(!confirm('以選取的編輯檔取代目前整本草稿？'))return;book=b;active=0;render();message('已還原編輯檔。');store()}catch(e){message('還原失敗。'+e.message)}finally{ui.restore.value=''}};
 for(const [id,ext,type,make] of [['excel','xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',excelBook],['html','html','text/html',htmlBook],['epub','epub','application/epub+zip',epubBook],['cho','cho','text/plain',writeCho],['backup','json','application/json',b=>JSON.stringify(b,null,2)]]){
- ui[id].onclick=()=>{try{if(id!=='backup'&&!book.title.trim()){ui.title.focus();return message('請先填寫書名。')}const output=make(book),blob=output instanceof Blob?output:new Blob([output],{type:type+';charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(book.title.trim()||'書籍草稿').replace(/[\\/:*?"<>|]/g,'_')+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);message('已產生 '+ext.toUpperCase()+' 檔。')}catch(e){message('匯出失敗。'+e.message)}};
+ ui[id].onclick=()=>{try{if(id!=='backup'&&!book.title.trim()){ui.title.focus();return message('請先填寫書名。')}const output=make(book),blob=output instanceof Blob?output:new Blob([output],{type:type+';charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(book.title.trim()||'書籍草稿').replace(/[\\/:*?"<>|]/g,'_')+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);if(id==='backup')storageWarning='';message('已產生 '+ext.toUpperCase()+' 檔。')}catch(e){message('匯出失敗。'+e.message)}};
 }
 for(const format of ["sdoc","plucker"])ui[format].onclick=async()=>{
  try{
