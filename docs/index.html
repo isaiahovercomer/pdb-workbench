@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant-TW">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PDB 文件工作台</title>
+<link rel="icon" href="data:,"><title>PDB 文件工作台</title>
 <style>
 :root{color-scheme:light;--ink:#153d37;--muted:#51645b;--edge:#d3dbce;--paper:#f7f7f0;--green:#164c42;--gold:#edc879}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 "Source Sans 3","Microsoft JhengHei",system-ui,sans-serif}header{background:#fff;border-bottom:1px solid var(--edge)}.wrap{width:min(1100px,calc(100% - 40px));margin:auto}.bar{height:62px;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:10px;font-weight:750}.icon{width:30px;height:30px;background:var(--green);border-radius:6px;text-align:center;color:white;font:700 21px/31px Georgia}.bar a{color:var(--muted);font-size:14px}.hero{background:var(--ink);color:white;border-radius:16px;padding:clamp(26px,5vw,58px);margin:30px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,30%);gap:20px;align-items:center;position:relative;overflow:hidden}.hero h1{font:700 clamp(32px,5vw,54px)/1.25 "Baskervville","PMingLiU",serif;letter-spacing:.04em;margin:0}.hero p{margin:12px 0 22px;color:#e0e9df}.primary,.secondary,button{font:inherit;border-radius:7px;padding:9px 15px;font-weight:650;cursor:pointer}.hero a{display:inline-flex;background:var(--gold);color:#283a2f;text-decoration:none}.docmark{transform:rotate(-8deg);width:145px;height:160px;justify-self:center;border:1px solid #b7c6a8;box-shadow:9px 9px #285347,10px 10px #9aac8d,18px 18px #285347,19px 19px #849d84;background:repeating-linear-gradient(0deg,#e9e9d4 0 17px,#c0c8ac 17px 18px);display:grid;place-items:center}.docmark b{font:700 30px Georgia;letter-spacing:.08em;background:var(--ink);color:var(--gold);padding:6px 12px}
@@ -582,11 +582,23 @@ function sdocBook(book,bitmap=null){
 
 let book={title:'',author:'',chapters:[blank()]}, active=0;
 window.pdbBookFormats={htmlBook,epubBook,sdocBook};
-function message(t){ui.status.textContent=t}
-function store(){try{localStorage.setItem(key,JSON.stringify(book))}catch{message('瀏覽器未能保存草稿，請下載編輯檔備份。')}}
+let savedDraft=null, storageWarning='';
+function message(t){ui.status.textContent=storageWarning ? storageWarning+(t?' '+t:'') : t}
+function store(){
+ try{
+  let current=localStorage.getItem(key);
+  while(current!==savedDraft){
+   storageWarning='其他分頁已更新草稿；目前修改尚未儲存，請下載編輯檔備份。';message('');
+   if(!confirm('其他分頁的草稿已更新。確定以此分頁的版本覆寫？取消可保留目前內容並下載編輯檔備份。'))return false;
+   const latest=localStorage.getItem(key);if(latest===current)break;current=latest;
+  }
+  const next=JSON.stringify(book);localStorage.setItem(key,next);savedDraft=next;storageWarning='';message('');return true;
+ }catch{storageWarning='瀏覽器未能保存草稿，請下載編輯檔備份。';message('');return false}
+}
+window.addEventListener('storage',event=>{if(event.key===key&&event.newValue!==savedDraft){storageWarning='其他分頁已更新草稿；此分頁的修改尚未儲存，請下載編輯檔備份。';message('')}});
 function updateIndex(){ui.list.replaceChildren(...book.chapters.map((c,i)=>new Option((i+1)+'. '+heading(c,i),String(i))));ui.list.selectedIndex=active;ui.up.disabled=active===0;ui.down.disabled=active===book.chapters.length-1;}
 function render(){ui.title.value=book.title;ui.author.value=book.author;const c=book.chapters[active];ui.name.value=c.name;ui.body.value=c.body;ui.note.value=c.note;ui.lineNotes.value=c.lineNotes||'';updateIndex();ui.preview.innerHTML=chapter(c,active)}
-try{const draft=JSON.parse(localStorage.getItem(key));if(valid(draft))book=draft}catch{}
+try{savedDraft=localStorage.getItem(key);const draft=JSON.parse(savedDraft);if(valid(draft))book=draft}catch{}
 for(const k of ['title','author','name','body','note','lineNotes'])ui[k].oninput=()=>{if(k==='title'||k==='author')book[k]=ui[k].value;else book.chapters[active][k]=ui[k].value;if(k==='name')updateIndex();ui.preview.innerHTML=chapter(book.chapters[active],active);message('');store()};
 ui.list.onchange=()=>{active=ui.list.selectedIndex;render()};
 ui.add.onclick=()=>{if(book.chapters.length>=2000)return message('每本最多 2,000 章。');book.chapters.splice(++active,0,blank());render();store();ui.name.focus()};
@@ -596,7 +608,7 @@ for(const [id,step] of [['lower',-1],['raise',1]])ui[id].onclick=()=>{
  const c=book.chapters[active];let count=0;
  const next=c.body.replace(/\[([^\]\r\n]{1,32})\]/g,(token,name)=>{const chord=shifted(name,step);if(chord===name)return token;count++;return '['+chord+']'});
  if(!count)return message('本章沒有可移調的方括號和弦。');
- c.body=next;render();store();message('已將本章 '+count+' 個和弦'+(step>0?'升':'降')+'半音。');
+ c.body=next;render();if(store())message('已將本章 '+count+' 個和弦'+(step>0?'升':'降')+'半音。');
 };
 ui.import.onchange=async()=>{try{const added=[];for(const f of ui.import.files){if(f.size>10*1024*1024)throw Error('單檔上限為 10 MB。');added.push(...readCho(new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()),f.name.replace(/\.[^.]+$/,'')))}if(!added.length)throw Error('未讀到歌詞。');const pristine=book.chapters.length===1&&Object.values(book.chapters[0]).every(s=>!s);if(added.length+(pristine?0:book.chapters.length)>2000)throw Error('每本最多 2,000 章。');if(pristine)book.chapters=[];active=book.chapters.length;book.chapters.push(...added);render();message('已加入 '+added.length+' 章。');store()}catch(e){message('匯入失敗。'+e.message)}finally{ui.import.value=''}};
 ui.sources.onchange=async()=>{
@@ -616,12 +628,12 @@ ui.sources.onchange=async()=>{
   }
   if(!chapters.length)throw Error('來源沒有章節。');
   if((book.title||book.chapters.some(c=>c.body||c.name))&&!confirm('以清單重建的內容取代目前草稿？'))return;
-  book={title:String(data.title||manifest.name),author:String(data.author||''),chapters};active=0;render();store();message('已依清單順序重建 '+chapters.length+' 章。');
+  book={title:String(data.title||manifest.name),author:String(data.author||''),chapters};active=0;render();if(store())message('已依清單順序重建 '+chapters.length+' 章。');
  }catch(e){message(e.message)}finally{ui.sources.value=''}
 };
 ui.restore.onchange=async()=>{try{const f=ui.restore.files[0];if(!f)return;if(f.size>40*1024*1024)throw Error('編輯檔上限為 40 MB。');const b=JSON.parse(await f.text());if(!valid(b))throw Error('編輯檔格式不符。');if(!confirm('以選取的編輯檔取代目前整本草稿？'))return;book=b;active=0;render();message('已還原編輯檔。');store()}catch(e){message('還原失敗。'+e.message)}finally{ui.restore.value=''}};
 for(const [id,ext,type,make] of [['excel','xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',excelBook],['html','html','text/html',htmlBook],['epub','epub','application/epub+zip',epubBook],['cho','cho','text/plain',writeCho],['backup','json','application/json',b=>JSON.stringify(b,null,2)]]){
- ui[id].onclick=()=>{try{if(id!=='backup'&&!book.title.trim()){ui.title.focus();return message('請先填寫書名。')}const output=make(book),blob=output instanceof Blob?output:new Blob([output],{type:type+';charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(book.title.trim()||'書籍草稿').replace(/[\\/:*?"<>|]/g,'_')+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);message('已產生 '+ext.toUpperCase()+' 檔。')}catch(e){message('匯出失敗。'+e.message)}};
+ ui[id].onclick=()=>{try{if(id!=='backup'&&!book.title.trim()){ui.title.focus();return message('請先填寫書名。')}const output=make(book),blob=output instanceof Blob?output:new Blob([output],{type:type+';charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(book.title.trim()||'書籍草稿').replace(/[\\/:*?"<>|]/g,'_')+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);if(id==='backup')storageWarning='';message('已產生 '+ext.toUpperCase()+' 檔。')}catch(e){message('匯出失敗。'+e.message)}};
 }
 for(const format of ["sdoc","plucker"])ui[format].onclick=async()=>{
  try{
@@ -1366,12 +1378,17 @@ function searchBook(title,text,term,original=[]) {
   }
   return results;
 }
-function searchFile(reader,bytes,name,term,encoding='auto'){
+function prepareSearch(reader,bytes,name,encoding='auto'){
   const db=reader.parsePdb(bytes);reader.requireTextFormat(db);
   const plain=reader.extract(bytes,db),enc=encoding==='auto'?db.encoding||'auto':encoding;
-  const text=reader.decode(plain,enc).replace(/\r\n?/g,'\n');
-  const title=reader.decode(db.name,encoding)||name;
-  return searchBook(title,text,term,originalChapters(bytes,db,plain,enc)).map(hit=>({...hit,name:title}));
+  return {text:reader.decode(plain,enc).replace(/\r\n?/g,'\n'),
+    title:reader.decode(db.name,encoding)||name,original:originalChapters(bytes,db,plain,enc)};
+}
+function searchPrepared(prepared,term){
+  return searchBook(prepared.title,prepared.text,term,prepared.original).map(hit=>({...hit,name:prepared.title}));
+}
+function searchFile(reader,bytes,name,term,encoding='auto'){
+  return searchPrepared(prepareSearch(reader,bytes,name,encoding),term);
 }
 
 function imagePng(record){
@@ -1810,12 +1827,20 @@ function decodedBook(reader,bytes,title,choice='auto'){
   function shelfLabel(b,db,file){
     return (decode(db.name,"auto")||file.name)+" · "+file.name+" · "+db.type+"/"+db.creator+" · "+Math.ceil(b.length/1024)+" KB";
   }
+  const searchCache=new Map();
+  let shelfGeneration=0;
+  const shelfChannel=typeof BroadcastChannel==='function'?new BroadcastChannel('pdb-workbench-shelf-updates'):null;
+  function invalidateSearch(id,notify=true){
+    shelfGeneration++;for(const k of searchCache.keys())if(k.startsWith(id+'\0'))searchCache.delete(k);
+    if(notify&&shelfChannel)shelfChannel.postMessage(id);
+  }
+  if(shelfChannel)shelfChannel.onmessage=event=>{if(typeof event.data==='string')invalidateSearch(event.data,false)};
   el("ImportShelf").onchange=async()=>{
     let ok=0;const errors=[];
     for(const file of Array.from(el("ImportShelf").files).filter(f=>/\.(pdb|prc)$/i.test(f.name))){
       try{if(file.size>maxBytes)throw Error("單本超過 48 MiB");
         const b=new Uint8Array(await file.arrayBuffer()),db=parsePdb(b);
-        await shelfAction("readwrite",s=>s.put({id:shelfKey(b),label:shelfLabel(b,db,file),file}));ok++;
+        const id=shelfKey(b);await shelfAction("readwrite",s=>s.put({id,label:shelfLabel(b,db,file),file}));invalidateSearch(id);ok++;
       }catch(e){errors.push(file.name+" "+e.message)}
     }
     await refreshShelf();shelfStatus("已加入 "+ok+" 本。"+errors.join("、"));el("ImportShelf").value="";
@@ -1829,11 +1854,17 @@ function decodedBook(reader,bytes,title,choice='auto'){
       for(const option of el("ShelfBook").options){
         if(!option.value)continue;
         try{
-          const item=await shelfAction("readonly",s=>s.get(option.value));
-          const source=new Uint8Array(await item.file.arrayBuffer());
-          const encoding=el("Encoding").value;
-          const hits=searchFile({parsePdb,requireTextFormat,extract,decode},source,item.file.name,term,encoding);
-          for(const hit of hits)results.push({...hit,id:item.id,encoding});
+          const encoding=el("Encoding").value,id=option.value,cacheKey=id+'\0'+encoding;
+          let prepared=searchCache.get(cacheKey);
+          if(!prepared){
+            const generation=shelfGeneration,item=await shelfAction("readonly",s=>s.get(id));
+            if(!item)throw Error("書籍已移除。");
+            const source=new Uint8Array(await item.file.arrayBuffer());
+            prepared=prepareSearch({parsePdb,requireTextFormat,extract,decode},source,item.file.name,encoding);
+            if(generation===shelfGeneration)searchCache.set(cacheKey,prepared);
+          }
+          const hits=searchPrepared(prepared,term);
+          for(const hit of hits)results.push({...hit,id,encoding});
         }catch(e){skipped.push(option.text+"："+e.message)}
       }
       results.sort((a,b)=>b.score-a.score);
@@ -1889,7 +1920,7 @@ function decodedBook(reader,bytes,title,choice='auto'){
   el("SaveBook").onclick=async()=>{
     if(!currentFile)return;
     const book={id:key,label:shelfLabel(bytes,db,currentFile),file:currentFile};
-    try{await shelfAction("readwrite",store=>store.put(book));await refreshShelf(book.id);shelfStatus("已將檔案儲存於書架。")}catch(e){shelfStatus("無法加入書架："+e.message)}
+    try{await shelfAction("readwrite",store=>store.put(book));invalidateSearch(book.id);await refreshShelf(book.id);shelfStatus("已將檔案儲存於書架。")}catch(e){shelfStatus("無法加入書架："+e.message)}
   };
   el("OpenBook").onclick=async()=>{
     try{const book=await shelfAction("readonly",store=>store.get(el("ShelfBook").value));
@@ -1898,7 +1929,7 @@ function decodedBook(reader,bytes,title,choice='auto'){
   };
   el("DeleteBook").onclick=async()=>{
     const selected=el("ShelfBook"),id=selected.value;if(!id||!window.confirm("從本機書架移除「"+selected.selectedOptions[0].textContent+"」？"))return;
-    try{await shelfAction("readwrite",store=>store.delete(id));await refreshShelf();shelfStatus("已從本機書架移除。")}catch(e){shelfStatus(e.message)}
+    try{await shelfAction("readwrite",store=>store.delete(id));invalidateSearch(id);await refreshShelf();shelfStatus("已從本機書架移除。")}catch(e){shelfStatus(e.message)}
   };
   el("File").onchange=()=>open(el("File").files[0]);el("Encoding").onchange=()=>{try{localStorage.setItem("pdb-reader-encoding",el("Encoding").value)}catch{}if(plain)renderBody()};
   el("RecordPrev").onclick=()=>{recordPage--;records()};el("RecordNext").onclick=()=>{recordPage++;records()};
@@ -1990,7 +2021,7 @@ root.querySelector('form').onsubmit=event=>{
 </script>
 
 </section>
-<details class="card" style="margin:18px 0"><summary style="cursor:pointer;font-weight:bold">格式、原廠引擎與專案參考</summary><p>PalmDOC 可直接在瀏覽器製作與閱讀。圖文 PDB（SDoc / SilX）可直接閱讀正文與匯出 UTF-8 純文字；在「詩歌與書報」可直接製作含章節及封面的 SDoc。執行原廠 IXL 設定仍需 Windows 引擎。在 Windows 工作台執行 Run-Project.cmd，可選取 .ixl 和選用的 .ixs，確認目的地後批次轉檔。排程時間寫在 IXL 裡，執行時需要支援排程的原廠程式。</p><p>網頁合訂僅能直接抓取允許瀏覽器讀取的網站。也可以選取已存好的 HTML 資料夾。書架和編輯草稿儲存在目前瀏覽器，請使用匯出功能備份。</p><p>功能研究參考 <a href="https://github.com/jontey/YPSongbook">YPSongbook</a>、<a href="https://github.com/samortiz/ministry">ministry</a>、<a href="https://github.com/jichu4n/palm-pdb">palm-pdb</a>、<a href="https://github.com/atang0925/HarmonyPDB-Next">HarmonyPDB-Next</a> 與 <a href="https://github.com/lxmx/PyPlucker">PyPlucker</a>。工作頁內的功能採獨立實作。</p><p><a href="pdb-workbench-skill.zip" download>下載 Muse 技能 ZIP</a></p></details><p class="footer">瀏覽器工具在你的裝置上處理檔案。</p>
+<details class="card" style="margin:18px 0"><summary style="cursor:pointer;font-weight:bold">格式、原廠引擎與專案參考</summary><p>PalmDOC 可直接在瀏覽器製作與閱讀。圖文 PDB（SDoc / SilX）可直接閱讀正文與匯出 UTF-8 純文字；在「詩歌與書報」可直接製作含章節及封面的 SDoc。執行原廠 IXL 設定仍需 Windows 引擎。在 Windows 工作台執行 Run-Project.cmd，可選取 .ixl 和選用的 .ixs，確認目的地後批次轉檔。排程時間寫在 IXL 裏，執行時需要支援排程的原廠程式。</p><p>網頁合訂僅能直接抓取允許瀏覽器讀取的網站。也可以選取已存好的 HTML 資料夾。書架和編輯草稿儲存在目前瀏覽器，請使用匯出功能備份。</p><p>功能研究參考 <a href="https://github.com/jontey/YPSongbook">YPSongbook</a>、<a href="https://github.com/samortiz/ministry">ministry</a>、<a href="https://github.com/jichu4n/palm-pdb">palm-pdb</a>、<a href="https://github.com/atang0925/HarmonyPDB-Next">HarmonyPDB-Next</a> 與 <a href="https://github.com/lxmx/PyPlucker">PyPlucker</a>。工作頁內的功能採獨立實作。</p><p><a href="pdb-workbench-skill.zip" download>下載 Muse 技能 ZIP</a></p></details><p class="footer">瀏覽器工具在你的裝置上處理檔案。</p>
 </main>
 <script>
 "use strict";
@@ -2133,7 +2164,7 @@ $("projectForm").onsubmit=event=>{
 function openPalmDraft(title, text){
   if($("content").value && $("content").value!==text && !confirm("以這本書的內容取代目前 PalmDOC 草稿？"))return;
   ++importVersion;
-  $("content").value=text;$("book").value=title||"我的文件";$("buildTab").click();preview();$("book").focus();
+  $("content").value=text;$("book").value=title||"我的文件";sourceFile=null;$("source").value="";$("buildTab").click();preview();$("book").focus();
 }
 function preview(){
   const value=$("content").value;
@@ -2142,17 +2173,21 @@ function preview(){
   const count=Array.from(value).length;$("pvCount").textContent=count.toLocaleString()+" 字元"+(count>400?" · 預覽前 400 字元":"");
   $("exportBtn").disabled=!value.length;$("buildStatus").textContent="";
 }
-$("book").oninput=preview;$("content").oninput=preview;
-let importVersion=0;
-async function loadText(){
-  const file=$("source").files[0],version=++importVersion;if(!file)return;
+let importVersion=0, sourceFile=null, sourceEncoding=$("inputEnc").value;
+const palmSnapshot=()=>JSON.stringify([$("book").value,$("content").value]);
+let palmBaseline=palmSnapshot();
+for(const id of ["book","content"])$(id).oninput=()=>{++importVersion;preview()};
+async function loadText(file, encoding){
+  const version=++importVersion;if(!file)return;
   try{if(file.size>MAX)throw Error("請選擇 16 MiB 以內的 TXT 檔。");
     const data=await file.arrayBuffer();if(version!==importVersion)return;
-    let value;try{value=decodeText(data,$("inputEnc").value)}catch{throw Error("無法以所選編碼讀取，請確認文字檔的編碼。")}
-    $("content").value=value;$("book").value=file.name.replace(/\.txt$/i,"");preview();
+    let value;try{value=decodeText(data,encoding)}catch{throw Error("無法以所選編碼讀取，請確認文字檔的編碼。")}
+    $("content").value=value;$("book").value=file.name.replace(/\.txt$/i,"");palmBaseline=palmSnapshot();preview();
   }catch(e){if(version===importVersion)$("buildStatus").textContent=e.message}
 }
-$("source").onchange=loadText;$("inputEnc").onchange=loadText;
+function allowPalmReplace(){return palmSnapshot()===palmBaseline||confirm("目前 PalmDOC 草稿已有修改，要取代這些修改嗎？")}
+$("source").onchange=()=>{const file=$("source").files[0];if(!file)return;if(!allowPalmReplace()){$("source").value="";return}sourceFile=file;loadText(file,$("inputEnc").value)};
+$("inputEnc").onchange=()=>{const next=$("inputEnc").value;if(sourceFile&&!allowPalmReplace()){$("inputEnc").value=sourceEncoding;return}sourceEncoding=next;if(sourceFile)loadText(sourceFile,next)};
 $("exportBtn").onclick=()=>{
   const name=$("book").value.trim()||"我的文件";
   try{const bytes=writeBook(name,$("content").value,$("outputEnc").value,$("palmCompression").value==="palmdoc");
@@ -2169,3 +2204,29 @@ $("pdb").onchange=async()=>{
 };
 </script>
 </html>
+<style>/* Shared visual language for the browser workspaces. */
+:root{--color-primary:#164c42;--color-secondary:#e8f1eb;--color-danger:#a12d32;--color-neutral:#52675e;--color-border:#c8d5cb;--color-surface:#fff;--radius-sm:8px;--radius-md:14px;--shadow-card:0 5px 22px rgba(21,61,55,.06);--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--text-small:.875rem;--text-base:1rem;--text-heading:1.4rem}
+body{font-family:system-ui,-apple-system,"Microsoft JhengHei",sans-serif;background:#f3f6f1}
+.card,#capture{border-color:var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-card)}
+.hero{box-shadow:0 10px 30px rgba(21,61,55,.12)}
+.hero a.primary{background:transparent;border:1px solid #d3dfd3;color:#fff;min-height:44px;align-items:center}
+.hero a.primary:hover{background:#285b50}
+h2{font-size:var(--text-heading);line-height:1.35}h3{line-height:1.4}
+button,.ixle button,#pdr button{min-height:44px;border:1px solid var(--color-border);background:var(--color-surface);color:var(--color-primary);border-radius:var(--radius-sm);padding:9px 14px;line-height:1.35}
+button:not(:disabled):hover,.ixle button:not(:disabled):hover,#pdr button:not(:disabled):hover{background:var(--color-secondary);border-color:#8eac9b}
+button:not(:disabled):active{transform:translateY(1px)}
+button.primary,.ixle .ix-save{background:var(--color-primary);color:#fff;border-color:var(--color-primary)}
+button.primary:not(:disabled):hover,.ixle .ix-save:not(:disabled):hover{background:#246657;color:#fff}
+button:disabled{opacity:.5;cursor:not-allowed}
+button[data-bk=remove],#ix-del,#pdrDeleteBook,#pdrRemove{color:var(--color-danger);border-color:#d9b8b8}
+button[data-bk=remove]:not(:disabled):hover,#ix-del:not(:disabled):hover,#pdrDeleteBook:not(:disabled):hover,#pdrRemove:not(:disabled):hover{background:#fff0ef;border-color:var(--color-danger)}
+.toolsbar{gap:8px}.toolsbar button{min-height:44px;padding:9px 13px;border-radius:var(--radius-sm)}.toolsbar button.active,.toolsbar button.active:hover{background:var(--color-primary);border-color:var(--color-primary);color:#fff}
+input:not([type=checkbox]):not([type=radio]),select{min-height:44px}input,select,textarea{border-color:#9fb3a5;border-radius:var(--radius-sm)}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;vertical-align:middle;accent-color:var(--color-primary)}
+:focus-visible{outline:3px solid #b77b28;outline-offset:3px}
+summary{min-height:44px;align-content:center;cursor:pointer}a{overflow-wrap:anywhere}
+.status:empty{display:none}.status:not(:empty),[role=status]:not(:empty){overflow-wrap:anywhere}
+#projectForm>.primary,#xsForm>.primary{display:block;margin-left:auto}
+@media(max-width:700px){.toolsbar{grid-template-columns:repeat(2,minmax(0,1fr))}.toolsbar button{padding:9px 8px}.hero h1{font-size:clamp(30px,8vw,42px)}.hero a.primary{width:100%;justify-content:center;text-align:center}#projectForm>.primary,#xsForm>.primary,#build .primary{width:100%}.bookActions>*{flex:1 1 140px}#songbookDesk .bookActions .primary{order:1;flex-basis:100%}.ixle .ix-actions>*{max-width:100%}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style>

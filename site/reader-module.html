@@ -162,12 +162,20 @@
   function shelfLabel(b,db,file){
     return (decode(db.name,"auto")||file.name)+" · "+file.name+" · "+db.type+"/"+db.creator+" · "+Math.ceil(b.length/1024)+" KB";
   }
+  const searchCache=new Map();
+  let shelfGeneration=0;
+  const shelfChannel=typeof BroadcastChannel==='function'?new BroadcastChannel('pdb-workbench-shelf-updates'):null;
+  function invalidateSearch(id,notify=true){
+    shelfGeneration++;for(const k of searchCache.keys())if(k.startsWith(id+'\0'))searchCache.delete(k);
+    if(notify&&shelfChannel)shelfChannel.postMessage(id);
+  }
+  if(shelfChannel)shelfChannel.onmessage=event=>{if(typeof event.data==='string')invalidateSearch(event.data,false)};
   el("ImportShelf").onchange=async()=>{
     let ok=0;const errors=[];
     for(const file of Array.from(el("ImportShelf").files).filter(f=>/\.(pdb|prc)$/i.test(f.name))){
       try{if(file.size>maxBytes)throw Error("單本超過 48 MiB");
         const b=new Uint8Array(await file.arrayBuffer()),db=parsePdb(b);
-        await shelfAction("readwrite",s=>s.put({id:shelfKey(b),label:shelfLabel(b,db,file),file}));ok++;
+        const id=shelfKey(b);await shelfAction("readwrite",s=>s.put({id,label:shelfLabel(b,db,file),file}));invalidateSearch(id);ok++;
       }catch(e){errors.push(file.name+" "+e.message)}
     }
     await refreshShelf();shelfStatus("已加入 "+ok+" 本。"+errors.join("、"));el("ImportShelf").value="";
@@ -181,11 +189,17 @@
       for(const option of el("ShelfBook").options){
         if(!option.value)continue;
         try{
-          const item=await shelfAction("readonly",s=>s.get(option.value));
-          const source=new Uint8Array(await item.file.arrayBuffer());
-          const encoding=el("Encoding").value;
-          const hits=searchFile({parsePdb,requireTextFormat,extract,decode},source,item.file.name,term,encoding);
-          for(const hit of hits)results.push({...hit,id:item.id,encoding});
+          const encoding=el("Encoding").value,id=option.value,cacheKey=id+'\0'+encoding;
+          let prepared=searchCache.get(cacheKey);
+          if(!prepared){
+            const generation=shelfGeneration,item=await shelfAction("readonly",s=>s.get(id));
+            if(!item)throw Error("書籍已移除。");
+            const source=new Uint8Array(await item.file.arrayBuffer());
+            prepared=prepareSearch({parsePdb,requireTextFormat,extract,decode},source,item.file.name,encoding);
+            if(generation===shelfGeneration)searchCache.set(cacheKey,prepared);
+          }
+          const hits=searchPrepared(prepared,term);
+          for(const hit of hits)results.push({...hit,id,encoding});
         }catch(e){skipped.push(option.text+"："+e.message)}
       }
       results.sort((a,b)=>b.score-a.score);
@@ -241,7 +255,7 @@
   el("SaveBook").onclick=async()=>{
     if(!currentFile)return;
     const book={id:key,label:shelfLabel(bytes,db,currentFile),file:currentFile};
-    try{await shelfAction("readwrite",store=>store.put(book));await refreshShelf(book.id);shelfStatus("已將檔案儲存於書架。")}catch(e){shelfStatus("無法加入書架："+e.message)}
+    try{await shelfAction("readwrite",store=>store.put(book));invalidateSearch(book.id);await refreshShelf(book.id);shelfStatus("已將檔案儲存於書架。")}catch(e){shelfStatus("無法加入書架："+e.message)}
   };
   el("OpenBook").onclick=async()=>{
     try{const book=await shelfAction("readonly",store=>store.get(el("ShelfBook").value));
@@ -250,7 +264,7 @@
   };
   el("DeleteBook").onclick=async()=>{
     const selected=el("ShelfBook"),id=selected.value;if(!id||!window.confirm("從本機書架移除「"+selected.selectedOptions[0].textContent+"」？"))return;
-    try{await shelfAction("readwrite",store=>store.delete(id));await refreshShelf();shelfStatus("已從本機書架移除。")}catch(e){shelfStatus(e.message)}
+    try{await shelfAction("readwrite",store=>store.delete(id));invalidateSearch(id);await refreshShelf();shelfStatus("已從本機書架移除。")}catch(e){shelfStatus(e.message)}
   };
   el("File").onchange=()=>open(el("File").files[0]);el("Encoding").onchange=()=>{try{localStorage.setItem("pdb-reader-encoding",el("Encoding").value)}catch{}if(plain)renderBody()};
   el("RecordPrev").onclick=()=>{recordPage--;records()};el("RecordNext").onclick=()=>{recordPage++;records()};
