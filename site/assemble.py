@@ -47,12 +47,15 @@ page = page.replace('<h1>PDB 文件轉檔</h1>', '<h1>電子書製作工作台</
 page = re.sub(r'<section class="hero">.*?</section>', '''<section class="hero"><div><h1>電子書製作工作台</h1><p>把網頁、書報與詩歌編成一本書。選擇工作區，即可開始製作、轉檔或閱讀。</p><a class="primary" href="./workbench.zip" download>下載 Windows 轉檔工作台</a></div><div class="bookplate" aria-hidden="true"><b>PDB</b><span>PDB · EPUB</span></div></section>''',page,count=1,flags=re.S)
 page = page.replace('</style>', '''.hero{padding:clamp(22px,3.5vw,38px);margin:22px 0 18px}.bookplate{justify-self:end;display:grid;align-content:center;text-align:center;border:1px solid #a4b2a2;border-left:9px double #a4b2a2;padding:16px 30px;transform:rotate(-3deg);color:#f1e6c9}.bookplate b{font:italic 36px Georgia,serif}.bookplate span{font-size:12px;letter-spacing:.15em}.toolsbar{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:18px;border:0}.toolsbar button{border:1px solid var(--edge);background:white;color:var(--ink);border-radius:6px;padding:8px 12px}.toolsbar button.active{background:var(--green);color:white}.wrap,.card,fieldset{min-width:0}#xsFields summary{cursor:pointer;font-weight:700;padding:8px 0}#xsFields details{border-top:1px solid var(--edge);padding:6px 0 14px}input[type=checkbox]{width:auto;display:inline-block}#capture{padding:clamp(14px,3vw,28px);border:1px solid var(--edge);border-radius:12px;background:white}@media(max-width:700px){.bookplate{display:none}.toolsbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.toolsbar button{font-size:14px;padding:7px 2px}.hero{margin:14px 0}.hero p{margin:6px 0 16px}}\n</style>''',1)
 page += '<style>'+(source/'polish.css').read_text(encoding='utf-8')+'</style>'
+translations = (source/'translations.json').read_text(encoding='utf-8')
+interface = (source/'interface.js').read_text(encoding='utf-8').replace('__PDB_TRANSLATIONS__', translations)
+page += '<style>.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}.language-toggle{min-width:64px;min-height:44px;flex:none}</style><script>'+interface+'</script>'
 page = page.replace('<title>', '<link rel="icon" href="data:,"><title>', 1)
 link = 'href="./workbench.zip" download'
 assert page.count(link)==1 and all(f'id="{key}Tab"' in page for key,_ in navigation)
 local = page.replace(link, 'href="/native"').replace('下載 Windows 轉檔工作台</a>', '開啟 Windows 轉檔引擎</a>',1)
 dist.mkdir(exist_ok=True)
-(dist/'index.html').write_text(page,encoding='utf-8')
+(dist/'index.html').write_bytes(page.replace('\n', '\r\n').encode('utf-8'))
 companion = source.parent / 'workbench'
 with ZipFile(dist/'workbench.zip','w',ZIP_DEFLATED) as archive:
     for item in sorted(companion.iterdir()):
@@ -70,7 +73,7 @@ output.write_text(standalone,encoding='utf-8')
 print(f'{len(payload):,} byte companion | {output.stat().st_size:,} byte standalone')
 
 core = re.findall(r'<script>(.*?)</script>', (source/'base.html').read_text(encoding='utf-8'), re.S)[0]
-(source.parent/'skills/pdb-workbench/scripts/core.cjs').write_text(core+'\nmodule.exports={createProject,writeBook,readHeader,decodeText};\n',encoding='utf-8')
+(source.parent/'skills/pdb-workbench/scripts/core.cjs').write_bytes((core+'\nmodule.exports={createProject,writeBook,readHeader,decodeText};\n').replace('\n', '\r\n').encode('utf-8'))
 
 skill=source.parent/'skills'/'pdb-workbench'
 with ZipFile(dist/'pdb-workbench-skill.zip','w') as archive:
