@@ -22,6 +22,9 @@ def test_languages():
             assert page.locator('#projectTab').inner_text() == ('快速專案' if expected == 'zh-Hant' else 'Quick project')
             page.screenshot(path=str(shots / f'lang-{locale}.png'), full_page=True)
             if expected == 'en':
+                assert page.locator('#content').get_attribute('placeholder').startswith('Paste text')
+                assert page.locator('#pdrText').get_attribute('aria-label') == 'Text'
+                assert page.locator('#pdrRich iframe').get_attribute('title') == 'Original book content'
                 for tab in page.locator('.toolsbar button').all():
                     tab.click()
                     page.wait_for_timeout(30)
