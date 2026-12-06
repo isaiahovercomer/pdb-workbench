@@ -77,7 +77,7 @@
     if (node.nodeValue !== next) node.nodeValue = next;
   }
   function applyElement(el) {
-    if (excluded(el)) return;
+    if (el.closest('script,style')) return;
     for (const attr of ['placeholder','title','aria-label']) {
       if (!el.hasAttribute(attr)) continue;
       const key = '__pdb_' + attr;
