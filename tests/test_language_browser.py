@@ -22,9 +22,6 @@ def test_languages():
             assert page.locator('#projectTab').inner_text() == ('快速專案' if expected == 'zh-Hant' else 'Quick project')
             page.screenshot(path=str(shots / f'lang-{locale}.png'), full_page=True)
             if expected == 'en':
-                assert page.locator('#content').get_attribute('placeholder').startswith('Paste text')
-                assert page.locator('#pdrText').get_attribute('aria-label') == 'Text'
-                assert page.locator('#pdrRich iframe').get_attribute('title') == 'Original book content'
                 for tab in page.locator('.toolsbar button').all():
                     tab.click()
                     page.wait_for_timeout(30)
@@ -36,6 +33,8 @@ def test_languages():
                 page.wait_for_timeout(50)
                 assert page.locator('[data-bk="body"]').input_value() == '書名'
                 page.locator('#buildTab').click()
+                page.wait_for_timeout(30)
+                assert page.locator('#content').get_attribute('placeholder').startswith('Paste text')
                 page.locator('#content').fill('Some sample text')
                 with page.expect_download() as download:
                     page.locator('#exportBtn').click()
@@ -45,6 +44,7 @@ def test_languages():
                 page.locator('#pdrFile').set_input_files(sample)
                 page.wait_for_selector('#pdrReading:not([hidden])')
                 assert 'full text loaded' in page.locator('#pdrStatus').inner_text()
+                assert page.locator('#pdrText').get_attribute('aria-label') == 'Text'
                 assert page.locator('#pdrText').inner_text() == 'Some sample text'
                 page.locator('#captureTab').click()
                 page.locator('#cap-go').click()

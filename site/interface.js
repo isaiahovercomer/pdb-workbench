@@ -96,7 +96,12 @@
     if (root.nodeType === Node.TEXT_NODE) { applyText(root); return; }
     if (root.nodeType !== Node.ELEMENT_NODE && root.nodeType !== Node.DOCUMENT_NODE) return;
     if (root.nodeType === Node.ELEMENT_NODE) applyElement(root);
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (node.nodeType === Node.ELEMENT_NODE && (node.hidden || /^(SCRIPT|STYLE)$/.test(node.tagName))) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
     while (walker.nextNode()) {
       const node = walker.currentNode;
       if (node.nodeType === Node.TEXT_NODE) applyText(node); else applyElement(node);
@@ -122,9 +127,9 @@
   const observer = new MutationObserver(records => {
     for (const record of records) {
       if (record.type === 'characterData') applyText(record.target);
-      else if (record.type === 'attributes') applyElement(record.target);
+      else if (record.type === 'attributes') { if (record.attributeName === 'hidden' && !record.target.hidden) scan(record.target); else applyElement(record.target); }
       else record.addedNodes.forEach(scan);
     }
   });
-  observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label']});
+  observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label','hidden']});
 })();
