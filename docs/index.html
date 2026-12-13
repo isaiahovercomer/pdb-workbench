@@ -2022,7 +2022,7 @@ root.querySelector('form').onsubmit=event=>{
 
 </section>
 <details class="card" style="margin:18px 0"><summary style="cursor:pointer;font-weight:bold">格式、原廠引擎與專案參考</summary><p>PalmDOC 可直接在瀏覽器製作與閱讀。圖文 PDB（SDoc / SilX）可直接閱讀正文與匯出 UTF-8 純文字；在「詩歌與書報」可直接製作含章節及封面的 SDoc。執行原廠 IXL 設定仍需 Windows 引擎。在 Windows 工作台執行 Run-Project.cmd，可選取 .ixl 和選用的 .ixs，確認目的地後批次轉檔。排程時間寫在 IXL 裏，執行時需要支援排程的原廠程式。</p><p>網頁合訂僅能直接抓取允許瀏覽器讀取的網站。也可以選取已存好的 HTML 資料夾。書架和編輯草稿儲存在目前瀏覽器，請使用匯出功能備份。</p><p>功能研究參考 <a href="https://github.com/jontey/YPSongbook">YPSongbook</a>、<a href="https://github.com/samortiz/ministry">ministry</a>、<a href="https://github.com/jichu4n/palm-pdb">palm-pdb</a>、<a href="https://github.com/atang0925/HarmonyPDB-Next">HarmonyPDB-Next</a> 與 <a href="https://github.com/lxmx/PyPlucker">PyPlucker</a>。工作頁內的功能採獨立實作。</p><p><a href="pdb-workbench-skill.zip" download>下載 Muse 技能 ZIP</a></p></details><p class="footer">瀏覽器工具在你的裝置上處理檔案。</p>
-<p class="footer">v1.0.1（2026/12/13）</p>
+<p class="footer">PDB 文件工作台 v1.0.2（2026/12/13） · <a href="https://isaiah-hub.pages.dev/" style="color:inherit;text-decoration:underline">網頁總覽</a></p>
 </main>
 <script>
 "use strict";
@@ -2850,8 +2850,8 @@ summary{min-height:44px;align-content:center;cursor:pointer}a{overflow-wrap:anyw
   const nativeConfirm = window.confirm;
   window.confirm = function (message) { return nativeConfirm.call(window, language === 'en' ? translated(String(message)) : message); };
   const toggle = document.createElement('button');
-  toggle.type = 'button'; toggle.className = 'language-toggle'; toggle.textContent = '中／EN';
-  toggle.setAttribute('aria-label', '中／EN');
+  toggle.type = 'button'; toggle.className = 'language-toggle'; toggle.textContent = '中 / EN';
+  toggle.setAttribute('aria-label', '中 / EN');
   document.querySelector('header .bar').append(toggle);
   toggle.addEventListener('click', function () {
     const next = language === 'zh' ? 'en' : 'zh';

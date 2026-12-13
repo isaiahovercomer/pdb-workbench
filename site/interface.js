@@ -115,8 +115,8 @@
   const nativeConfirm = window.confirm;
   window.confirm = function (message) { return nativeConfirm.call(window, language === 'en' ? translated(String(message)) : message); };
   const toggle = document.createElement('button');
-  toggle.type = 'button'; toggle.className = 'language-toggle'; toggle.textContent = '中／EN';
-  toggle.setAttribute('aria-label', '中／EN');
+  toggle.type = 'button'; toggle.className = 'language-toggle'; toggle.textContent = '中 / EN';
+  toggle.setAttribute('aria-label', '中 / EN');
   document.querySelector('header .bar').append(toggle);
   toggle.addEventListener('click', function () {
     const next = language === 'zh' ? 'en' : 'zh';
