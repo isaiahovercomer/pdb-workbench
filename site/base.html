@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant-TW">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PDB 文件工作台</title>
+<title>PDB 文件工作台</title><meta name="description" content="把網頁、書報與詩歌編成 PDB／EPUB 電子書：批次製書、網頁合訂、PDB 轉 TXT，檔案都在你的裝置上處理。">
 <style>
 :root{color-scheme:light;--ink:#153d37;--muted:#51645b;--edge:#d3dbce;--paper:#f7f7f0;--green:#164c42;--gold:#edc879}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 "Source Sans 3","Microsoft JhengHei",system-ui,sans-serif}header{background:#fff;border-bottom:1px solid var(--edge)}.wrap{width:min(1100px,calc(100% - 40px));margin:auto}.bar{height:62px;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:10px;font-weight:750}.icon{width:30px;height:30px;background:var(--green);border-radius:6px;text-align:center;color:white;font:700 21px/31px Georgia}.bar a{color:var(--muted);font-size:14px}.hero{background:var(--ink);color:white;border-radius:16px;padding:clamp(26px,5vw,58px);margin:30px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,30%);gap:20px;align-items:center;position:relative;overflow:hidden}.hero h1{font:700 clamp(32px,5vw,54px)/1.25 "Baskervville","PMingLiU",serif;letter-spacing:.04em;margin:0}.hero p{margin:12px 0 22px;color:#e0e9df}.primary,.secondary,button{font:inherit;border-radius:7px;padding:9px 15px;font-weight:650;cursor:pointer}.hero a{display:inline-flex;background:var(--gold);color:#283a2f;text-decoration:none}.docmark{transform:rotate(-8deg);width:145px;height:160px;justify-self:center;border:1px solid #b7c6a8;box-shadow:9px 9px #285347,10px 10px #9aac8d,18px 18px #285347,19px 19px #849d84;background:repeating-linear-gradient(0deg,#e9e9d4 0 17px,#c0c8ac 17px 18px);display:grid;place-items:center}.docmark b{font:700 30px Georgia;letter-spacing:.08em;background:var(--ink);color:var(--gold);padding:6px 12px}
@@ -28,6 +28,7 @@ nav{display:flex;gap:8px;border-bottom:1px solid var(--edge);margin-bottom:20px}
 <aside class="card"><h2>內容預覽</h2><div class="sheet"><h3 id="pvTitle">我的文件</h3><p id="pvText">尚未加入內文</p></div><p class="note" id="pvCount">0 字元</p><p class="note">PalmDOC 儲存純文字。需要保留圖文與連結時，請使用上方的 PDB 工作台。</p></aside></section>
 <section id="inspect" class="card" hidden><h2>檢視 PDB 檔頭</h2><p class="sub">選擇檔案後，可查看資料庫名稱、類型、建立程式與記錄數。</p><label for="pdb">PDB 檔案</label><input type="file" id="pdb" accept=".pdb"><p id="inspectStatus" class="status" role="status"></p><dl id="info"></dl></section>
 <p class="footer">瀏覽器工具在你的裝置上處理檔案。</p>
+<p class="footer">v1.0.1（2026/12/13）</p>
 </main>
 <script>
 "use strict";

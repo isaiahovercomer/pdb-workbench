@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant-TW">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:,"><title>PDB 文件工作台</title>
+<link rel="icon" href="data:,"><title>PDB 文件工作台</title><meta name="description" content="把網頁、書報與詩歌編成 PDB／EPUB 電子書：批次製書、網頁合訂、PDB 轉 TXT，檔案都在你的裝置上處理。">
 <style>
 :root{color-scheme:light;--ink:#153d37;--muted:#51645b;--edge:#d3dbce;--paper:#f7f7f0;--green:#164c42;--gold:#edc879}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 "Source Sans 3","Microsoft JhengHei",system-ui,sans-serif}header{background:#fff;border-bottom:1px solid var(--edge)}.wrap{width:min(1100px,calc(100% - 40px));margin:auto}.bar{height:62px;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:10px;font-weight:750}.icon{width:30px;height:30px;background:var(--green);border-radius:6px;text-align:center;color:white;font:700 21px/31px Georgia}.bar a{color:var(--muted);font-size:14px}.hero{background:var(--ink);color:white;border-radius:16px;padding:clamp(26px,5vw,58px);margin:30px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,30%);gap:20px;align-items:center;position:relative;overflow:hidden}.hero h1{font:700 clamp(32px,5vw,54px)/1.25 "Baskervville","PMingLiU",serif;letter-spacing:.04em;margin:0}.hero p{margin:12px 0 22px;color:#e0e9df}.primary,.secondary,button{font:inherit;border-radius:7px;padding:9px 15px;font-weight:650;cursor:pointer}.hero a{display:inline-flex;background:var(--gold);color:#283a2f;text-decoration:none}.docmark{transform:rotate(-8deg);width:145px;height:160px;justify-self:center;border:1px solid #b7c6a8;box-shadow:9px 9px #285347,10px 10px #9aac8d,18px 18px #285347,19px 19px #849d84;background:repeating-linear-gradient(0deg,#e9e9d4 0 17px,#c0c8ac 17px 18px);display:grid;place-items:center}.docmark b{font:700 30px Georgia;letter-spacing:.08em;background:var(--ink);color:var(--gold);padding:6px 12px}
@@ -2022,6 +2022,7 @@ root.querySelector('form').onsubmit=event=>{
 
 </section>
 <details class="card" style="margin:18px 0"><summary style="cursor:pointer;font-weight:bold">格式、原廠引擎與專案參考</summary><p>PalmDOC 可直接在瀏覽器製作與閱讀。圖文 PDB（SDoc / SilX）可直接閱讀正文與匯出 UTF-8 純文字；在「詩歌與書報」可直接製作含章節及封面的 SDoc。執行原廠 IXL 設定仍需 Windows 引擎。在 Windows 工作台執行 Run-Project.cmd，可選取 .ixl 和選用的 .ixs，確認目的地後批次轉檔。排程時間寫在 IXL 裏，執行時需要支援排程的原廠程式。</p><p>網頁合訂僅能直接抓取允許瀏覽器讀取的網站。也可以選取已存好的 HTML 資料夾。書架和編輯草稿儲存在目前瀏覽器，請使用匯出功能備份。</p><p>功能研究參考 <a href="https://github.com/jontey/YPSongbook">YPSongbook</a>、<a href="https://github.com/samortiz/ministry">ministry</a>、<a href="https://github.com/jichu4n/palm-pdb">palm-pdb</a>、<a href="https://github.com/atang0925/HarmonyPDB-Next">HarmonyPDB-Next</a> 與 <a href="https://github.com/lxmx/PyPlucker">PyPlucker</a>。工作頁內的功能採獨立實作。</p><p><a href="pdb-workbench-skill.zip" download>下載 Muse 技能 ZIP</a></p></details><p class="footer">瀏覽器工具在你的裝置上處理檔案。</p>
+<p class="footer">v1.0.1（2026/12/13）</p>
 </main>
 <script>
 "use strict";
