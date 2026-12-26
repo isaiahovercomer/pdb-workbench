@@ -49,13 +49,18 @@ page = page.replace('</style>', '''.hero{padding:clamp(22px,3.5vw,38px);margin:2
 page += '<style>'+(source/'polish.css').read_text(encoding='utf-8')+'</style>'
 translations = (source/'translations.json').read_text(encoding='utf-8')
 interface = (source/'interface.js').read_text(encoding='utf-8').replace('__PDB_TRANSLATIONS__', translations)
-page += '<style>.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}.language-toggle{min-width:64px;min-height:44px;flex:none}</style><script>'+interface+'</script>'
+page += '<style>.bar{display:flex;align-items:center;justify-content:space-between;gap:8px}.brand{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pdb-bar-right{display:flex;align-items:center;gap:8px;flex:none}.language-toggle{min-width:64px;min-height:44px;flex:none}</style><script>'+interface+'</script>'
 page = page.replace('<title>', '<link rel="icon" href="data:,"><title>', 1)
 link = 'href="./workbench.zip" download'
 assert page.count(link)==1 and all(f'id="{key}Tab"' in page for key,_ in navigation)
 local = page.replace(link, 'href="/native"').replace('下載 Windows 轉檔工作台</a>', '開啟 Windows 轉檔引擎</a>',1)
 dist.mkdir(exist_ok=True)
-(dist/'index.html').write_bytes(page.replace('\n', '\r\n').encode('utf-8'))
+assets_dir = dist / 'assets'
+assets_dir.mkdir(exist_ok=True)
+for asset_name in ('auth-admin.css', 'auth-admin.js'):
+    (assets_dir / asset_name).write_bytes((source / asset_name).read_bytes())
+hosted = page.replace('<title>', '<link rel="stylesheet" href="./assets/auth-admin.css"><title>', 1) + '\n<script type="module" src="./assets/auth-admin.js"></script>\n'
+(dist/'index.html').write_bytes(hosted.replace('\n', '\r\n').encode('utf-8'))
 companion = source.parent / 'workbench'
 with ZipFile(dist/'workbench.zip','w',ZIP_DEFLATED) as archive:
     for item in sorted(companion.iterdir()):

@@ -4,5 +4,9 @@
   Cache-Control: no-cache
 /sw.js
   Cache-Control: no-cache
+/assets/auth-admin.js
+  Cache-Control: no-cache
+/assets/auth-admin.css
+  Cache-Control: no-cache
 /*.zip
   Cache-Control: public, max-age=86400
