@@ -23,3 +23,7 @@ summary{min-height:44px;align-content:center;cursor:pointer}a{overflow-wrap:anyw
 #projectForm>.primary,#xsForm>.primary{display:block;margin-left:auto}
 @media(max-width:700px){.toolsbar{grid-template-columns:repeat(2,minmax(0,1fr))}.toolsbar button{padding:9px 8px}.hero h1{font-size:clamp(30px,8vw,42px)}.hero a.primary{width:100%;justify-content:center;text-align:center}#projectForm>.primary,#xsForm>.primary,#build .primary{width:100%}.bookActions>*{flex:1 1 140px}#songbookDesk .bookActions .primary{order:1;flex-basis:100%}.ixle .ix-actions>*{max-width:100%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+/* Maintain readable hints and comfortable targets on small screens. */
+input::placeholder,textarea::placeholder{color:#40564c;opacity:1}
+@media(max-width:700px){button,[role=button],input:not([type=hidden]),select,textarea,summary{min-width:44px;min-height:44px}a{min-height:44px;display:inline-flex;align-items:center}input[type=checkbox],input[type=radio]{width:44px;height:44px}}
