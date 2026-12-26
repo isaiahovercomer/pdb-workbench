@@ -63,7 +63,7 @@
   }
   function excluded(node) {
     const parent = node.nodeType === 1 ? node : node.parentElement;
-    return !parent || !!parent.closest('script,style,textarea,iframe,dd,#pvTitle,#pvText,#pdrBook,#pdrText,#pdrShelfResults,.bookPreview,#ix-book,[data-bk="list"],#pdrChapter,#pdrShelfBook');
+    return !parent || !!parent.closest('[data-no-i18n],script,style,textarea,iframe,dd,#pvTitle,#pvText,#pdrBook,#pdrText,#pdrShelfResults,.bookPreview,#ix-book,[data-bk="list"],#pdrChapter,#pdrShelfBook');
   }
   function applyText(node) {
     if (excluded(node) && !/^(?:\d+\. )?第 \d+ 章$/.test(node.nodeValue.trim()) && !(node.parentElement && node.parentElement.id === 'pvText' && node.nodeValue === '尚未加入內文')) return;

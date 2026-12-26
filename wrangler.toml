@@ -1,0 +1,8 @@
+name = "pdb-workbench"
+pages_build_output_dir = "docs"
+compatibility_date = "2026-11-25"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pdb-workbench-db"
+database_id = "15ed83bf-4e31-4093-a863-8486ec789c3c"
